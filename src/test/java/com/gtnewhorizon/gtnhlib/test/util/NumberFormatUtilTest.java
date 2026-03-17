@@ -196,6 +196,76 @@ public class NumberFormatUtilTest {
     }
 
     @Test
+    void localePreferenceNoneBypassesAllFormatting() {
+        String old = NumberFormatConfig.localePreference;
+        try {
+            NumberFormatConfig.localePreference = "NONE";
+
+            assertEquals("1234567.89", NumberFormatUtil.formatNumber(1234567.89));
+            assertEquals("1000000", NumberFormatUtil.formatNumber(1_000_000));
+        } finally {
+            NumberFormatConfig.localePreference = old;
+        }
+    }
+
+    /* ========================= Config-driven locale (CLDR) ========================= */
+
+    @Test
+    void localePreferenceEnUs() {
+        String old = NumberFormatConfig.localePreference;
+        try {
+            NumberFormatConfig.localePreference = "en_US";
+
+            assertEquals("1,234.56", NumberFormatUtil.formatNumber(1234.56));
+            assertEquals("1,234,567.89", NumberFormatUtil.formatNumber(1234567.89));
+        } finally {
+            NumberFormatConfig.localePreference = old;
+        }
+    }
+
+    @Test
+    void localePreferenceDeDe() {
+        String old = NumberFormatConfig.localePreference;
+        try {
+            NumberFormatConfig.localePreference = "de_DE";
+
+            assertEquals("1.234,56", NumberFormatUtil.formatNumber(1234.56));
+            assertEquals("1.234.567,89", NumberFormatUtil.formatNumber(1234567.89));
+        } finally {
+            NumberFormatConfig.localePreference = old;
+        }
+    }
+
+    @Test
+    void localePreferenceEnIn() {
+        String old = NumberFormatConfig.localePreference;
+        try {
+            NumberFormatConfig.localePreference = "en_IN";
+
+            String result = NumberFormatUtil.formatNumber(1234567.89);
+            // Indian (lakh/crore) grouping 12,34,567.89 or Western 1,234,567.89 depending on JVM/CLDR
+            assertTrue(
+                    "12,34,567.89".equals(result) || "1,234,567.89".equals(result),
+                    "en_IN should format with grouping, got: " + result);
+        } finally {
+            NumberFormatConfig.localePreference = old;
+        }
+    }
+
+    @Test
+    void localePreferenceFrFr() {
+        String old = NumberFormatConfig.localePreference;
+        try {
+            NumberFormatConfig.localePreference = "fr_FR";
+
+            assertEquals("1 234,56", NumberFormatUtil.formatNumber(1234.56));
+            assertEquals("1 234 567,89", NumberFormatUtil.formatNumber(1234567.89));
+        } finally {
+            NumberFormatConfig.localePreference = old;
+        }
+    }
+
+    @Test
     void decimalPlacesOptions() {
         NumberFormatConfig.formatPattern = "SCIENTIFIC";
         NumberFormatUtil.postConfiguration();

@@ -230,7 +230,8 @@ public final class NumberFormatUtil {
     }
 
     private static DecimalFormat getDefaultDecimalFormatter(NumberOptionsBase<?> options) {
-        Locale locale = Locale.getDefault(Locale.Category.FORMAT);
+        Locale locale = NumberFormatConfig.getFormatLocale();
+        if (locale == null) locale = Locale.getDefault(Locale.Category.FORMAT);
         DecimalFormatSymbols symbols = DecimalFormatSymbols.getInstance(locale);
         DecimalFormat df = (DecimalFormat) DecimalFormat.getInstance(locale);
         df.setDecimalFormatSymbols(symbols);
@@ -250,6 +251,7 @@ public final class NumberFormatUtil {
         }
 
         if (disableFormattedNotation) return rawNumberToString(value);
+        if (NumberFormatConfig.getFormatLocale() == null) return rawNumberToString(value);
 
         return null; // Returning null signals no special case needed.
     }

@@ -3,6 +3,21 @@ plugins {
     id("com.gtnewhorizons.gtnhconvention")
 }
 
+// Version override: use 99.99.99 when publishing to Maven local for local dev ( -PpublishVersion=99.99.99 ),
+// otherwise satisfy mods that require gtnhlib@[0.6.21,) when building from a branch (git-describe fails the check).
+val publishVersion = project.findProperty("publishVersion")?.toString()
+val v = project.version.toString()
+when {
+    publishVersion != null -> {
+        project.version = publishVersion
+        project.extra["modVersion"] = publishVersion
+    }
+    !v.matches(Regex("^\\d+\\.\\d+\\.\\d+.*")) || v < "0.6.21" -> {
+        project.version = "0.6.22"
+        project.extra["modVersion"] = "0.6.22"
+    }
+}
+
 minecraft {
     //extraRunJvmArguments.add("-Dgtnhlib.dumpClass=true")
     //extraRunJvmArguments.addAll("-Dlegacy.debugClassLoading=true", "-Dlegacy.debugClassLoadingFiner=true", "-Dlegacy.debugClassLoadingSave=true")
@@ -32,10 +47,21 @@ tasks.sourcesJar.configure {
 }
 
 tasks.processResources {
-    val projectVersion = project.version.toString()
-    inputs.property("version", projectVersion)
+    // Build expand map inside task config so only this map is captured by the copy spec
+    // (serializable). Capturing script-level variables would capture the script object.
+    val resVersion = project.version.toString()
+    val expandMap = mapOf(
+        "modId" to (project.findProperty("modId")?.toString() ?: "gtnhlib"),
+        "modName" to (project.findProperty("modName")?.toString() ?: "GTNH Lib"),
+        "modVersion" to resVersion,
+        "minecraftVersion" to (project.findProperty("minecraftVersion")?.toString() ?: "1.7.10")
+    )
+    inputs.property("version", resVersion)
     filesMatching("META-INF/rfb-plugin/*") {
-        expand("version" to projectVersion)
+        expand("version" to resVersion)
+    }
+    filesMatching("**/mcmod.info") {
+        expand(expandMap)
     }
 }
 
